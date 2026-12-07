@@ -42,30 +42,19 @@ jobs:
         shell: python
         run: |
           import os, socket, sys
-          from urllib.parse import urlsplit
-          raw = os.environ.get("SUPABASE_DB_URL", "")
-          s = raw.strip()
-          problems = []
-          if s != raw:
-              problems.append("có dấu cách / xuống dòng ở đầu hoặc cuối")
+          from pipeline.db import parse_dsn
+          s = os.environ.get("SUPABASE_DB_URL", "").strip()
           if not s:
               sys.exit("SUPABASE_DB_URL trống: chưa tạo secret.")
-          u = urlsplit(s)
-          pw = u.password or ""
-          print(f"scheme={u.scheme} user={u.username} host={u.hostname} port={u.port} db={u.path.lstrip('/')} "
-                f"mật khẩu={len(pw)} ký tự")
-          if u.scheme not in ("postgresql", "postgres"):
-              problems.append("không bắt đầu bằng postgresql://")
-          if "[" in s or "]" in s or "YOUR-" in s.upper():
+          p = parse_dsn(s)
+          print(f"user={p['user']} host={p['host']} port={p['port']} db={p['dbname']} mật khẩu={len(p['password'])} ký tự")
+          problems = []
+          if "[" in s or "YOUR-" in s.upper():
               problems.append("còn dấu [ ] hoặc chữ YOUR-PASSWORD: chưa thay mật khẩu")
-          if s.count("@") > 1:
-              problems.append("có nhiều hơn 1 dấu @ (mật khẩu chứa @?)")
-          if any(c in pw for c in "#/?:%"):
-              problems.append("mật khẩu chứa ký tự đặc biệt # / ? : %")
-          if u.hostname and u.hostname.startswith("db.") and u.hostname.endswith(".supabase.co"):
+          if p["host"].startswith("db.") and p["host"].endswith(".supabase.co"):
               problems.append("đang dùng Direct connection (IPv6), cần chuỗi Session pooler (...pooler.supabase.com)")
           try:
-              socket.getaddrinfo(u.hostname, u.port or 5432)
+              socket.getaddrinfo(p["host"], p["port"])
           except Exception as e:
               problems.append(f"không phân giải được host: {e}")
           if problems:

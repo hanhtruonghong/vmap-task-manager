@@ -2,9 +2,35 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
+from urllib.parse import unquote
 
 import psycopg
+
+_DSN_RE = re.compile(
+    r"^postgres(?:ql)?://(?P<user>[^:@/]+)(?::(?P<password>.*))?@(?P<host>[^@/:]+)(?::(?P<port>\d+))?/(?P<dbname>[^?]+)",
+)
+
+
+def parse_dsn(dsn: str) -> dict:
+    """Tách chuỗi postgresql://user:mật-khẩu@host:port/db thành từng phần.
+    Mật khẩu được lấy tới dấu @ CUỐI CÙNG, nên mật khẩu chứa @ # / ? : vẫn đọc đúng
+    mà không cần mã hóa URL (nếu người dùng đã mã hóa kiểu %40 thì tự giải mã)."""
+    dsn = dsn.strip()
+    m = _DSN_RE.match(dsn)
+    if not m:
+        raise ValueError("SUPABASE_DB_URL không đúng dạng postgresql://user:mật-khẩu@host:port/postgres")
+    pw = m["password"] or ""
+    if re.search(r"%[0-9A-Fa-f]{2}", pw):
+        pw = unquote(pw)
+    return {
+        "user": unquote(m["user"]),
+        "password": pw,
+        "host": m["host"],
+        "port": int(m["port"] or 5432),
+        "dbname": m["dbname"],
+    }
 
 TICKET_COLS = [
     "object_key", "osm_type", "osm_id", "name", "province", "h3", "changeset", "edited_at", "osm_user",
@@ -16,7 +42,8 @@ TICKET_COLS = [
 class Store:
     def __init__(self, dsn: str):
         # prepare_threshold=None: tương thích pooler của Supabase (transaction mode).
-        self.conn = psycopg.connect(dsn, autocommit=True, prepare_threshold=None)
+        self.conn = psycopg.connect(**parse_dsn(dsn), autocommit=True, prepare_threshold=None,
+                                    sslmode="require", connect_timeout=30)
 
     def last_success_end(self) -> datetime | None:
         row = self.conn.execute("select max(window_end) from public.runs where status = 'success'").fetchone()
