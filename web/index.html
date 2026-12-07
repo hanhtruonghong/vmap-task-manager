@@ -20,8 +20,8 @@
       <button type="submit" class="btn primary">Gửi mã đăng nhập</button>
     </form>
     <form id="otp-form" class="hidden">
-      <label for="otp">Mã 6 số đã gửi tới <b id="otp-email"></b></label>
-      <input id="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="123456" autocomplete="one-time-code">
+      <label for="otp">Mã đăng nhập đã gửi tới <b id="otp-email"></b></label>
+      <input id="otp" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" required placeholder="123456" autocomplete="one-time-code">
       <button type="submit" class="btn primary">Đăng nhập</button>
       <button type="button" id="otp-back" class="btn link">Đổi email</button>
     </form>
