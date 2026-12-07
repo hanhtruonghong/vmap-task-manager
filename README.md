@@ -5,7 +5,8 @@ Công cụ tự động hóa **Bước 1 – Query** của quy trình *"Quy trì
 - Cứ **2 ngày một lần, lúc 00:00 (GMT+7)**, hệ thống tự lấy các changeset OSM Public trong lãnh thổ Việt Nam
   (lọc theo ô H3 res 8 của `vietnam_h3_res8.geojson`), chỉ giữ thay đổi chạm **golden tag / golden relation**,
   rồi đổ vào bảng Task Manager.
-- Người dùng mở link web (chỉ cần trình duyệt), đăng nhập bằng email + mã OTP, rồi xử lý task:
+- Người dùng mở link web (chỉ cần trình duyệt), đăng nhập bằng email + mật khẩu
+  (lần đầu bấm "Tạo tài khoản" để tự đặt mật khẩu), rồi xử lý task:
   - Map Ops tick **Claim** → tự điền `mapops_name` (phần trước @ của email) và *Ngày thực hiện*; chọn **Action** → tự điền *Ngày kết thúc*.
   - QC tick **QC_check** → tự điền `QC_name` và *Ngày thực hiện QC*; chọn **QC Status** → tự điền *Ngày kết thúc QC*.
   - Note / Changeset / Source / QC Note do người dùng tự nhập (ô nền vàng = ô bạn được sửa).
@@ -17,7 +18,7 @@ Công cụ tự động hóa **Bước 1 – Query** của quy trình *"Quy trì
 | Thành phần | Dịch vụ (miễn phí) | Vai trò |
 |---|---|---|
 | Job Bước 1 | GitHub Actions | Chạy `pipeline/step1.py` lúc 00:00 GMT+7, ghi vào Supabase |
-| Cơ sở dữ liệu + đăng nhập | Supabase (Postgres, Auth, Realtime) | Lưu task, lần chạy, bộ lọc từng người; gửi mã OTP |
+| Cơ sở dữ liệu + đăng nhập | Supabase (Postgres, Auth, Realtime) | Lưu task, lần chạy, bộ lọc từng người; tài khoản email + mật khẩu |
 | Giao diện | GitHub Pages | Trang web tĩnh, link cố định `https://<tài-khoản>.github.io/<repo>/` |
 
 ## Cấu trúc thư mục
@@ -38,14 +39,17 @@ web/                        giao diện
 ### 1. Supabase
 1. Tạo tài khoản tại https://supabase.com → **New project** (region Singapore).
 2. **SQL Editor → New query**: dán toàn bộ `supabase/schema.sql` → **Run**.
-3. **Authentication → Sign In / Providers → Email**: bật Email, bật *Confirm email*.
-4. **Authentication → Emails → Templates → Magic Link**: thêm mã OTP vào nội dung, ví dụ
-   `<p>Mã đăng nhập Task Manager: <b>{{ .Token }}</b></p>`.
-5. **Authentication → Emails → SMTP Settings**: bật *Custom SMTP* với một dịch vụ mail miễn phí
-   (Resend hoặc Brevo). Mail mặc định của Supabase chỉ gửi cho thành viên project và rất ít mail/giờ.
-6. **Authentication → URL Configuration**: *Site URL* = link GitHub Pages (bước 2).
-7. Ghi lại: **Project URL**, **anon public key** (Project Settings → API) và
-   **connection string** (Connect → *Session pooler*, dạng `postgresql://postgres.xxx:[MẬT KHẨU]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`).
+3. **Authentication → Sign In / Providers**: bật *Allow new users to sign up*, **tắt *Confirm email***
+   (để người dùng tạo tài khoản bằng email + mật khẩu là vào được ngay, không cần gửi mail).
+4. **Authentication → URL Configuration**: *Site URL* = link GitHub Pages (bước 2).
+5. Ghi lại: **Project URL**, **anon public key** (Project Settings → API Keys → Legacy) và
+   **connection string** (Connect → Direct → *Session pooler*, dạng `postgresql://postgres.xxx:[MẬT KHẨU]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`).
+   Mật khẩu chứa ký tự đặc biệt (kể cả `@`) vẫn dùng được, không cần mã hóa.
+
+> Lưu ý bảo mật: vì không xác nhận email, về nguyên tắc ai cũng có thể đăng ký bằng email của người khác.
+> Quản trị xem danh sách tài khoản ở **Authentication → Users** và xóa tài khoản lạ. Người quên mật khẩu:
+> quản trị xóa tài khoản đó trong **Users**, người dùng bấm "Tạo tài khoản" lại (các task đã làm vẫn giữ tên).
+> Muốn quay lại đăng nhập bằng mã OTP qua email thì cần cấu hình SMTP (Brevo/Resend/Gmail App Password) và bật lại *Confirm email*.
 
 ### 2. GitHub
 1. Tạo repo **public** (VD `vmap-task-manager`), đẩy toàn bộ thư mục này lên nhánh `main`.

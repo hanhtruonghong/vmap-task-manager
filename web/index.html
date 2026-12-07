@@ -14,18 +14,21 @@
   <div class="login-card">
     <h1>Task Manager</h1>
     <p class="muted">Đồng bộ OSM Public → VMAP · Bước 1</p>
-    <form id="email-form">
+    <form id="login-form">
+      <h2 id="login-title" class="login-title">Đăng nhập</h2>
       <label for="email">Email</label>
       <input id="email" type="email" required placeholder="ten@congty.vn" autocomplete="email">
-      <button type="submit" class="btn primary">Gửi mã đăng nhập</button>
-    </form>
-    <form id="otp-form" class="hidden">
-      <label for="otp">Mã đăng nhập đã gửi tới <b id="otp-email"></b></label>
-      <input id="otp" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" required placeholder="123456" autocomplete="one-time-code">
-      <button type="submit" class="btn primary">Đăng nhập</button>
-      <button type="button" id="otp-back" class="btn link">Đổi email</button>
+      <label for="password">Mật khẩu</label>
+      <input id="password" type="password" required minlength="6" autocomplete="current-password">
+      <div id="password2-wrap" class="hidden">
+        <label for="password2">Nhập lại mật khẩu</label>
+        <input id="password2" type="password" minlength="6" autocomplete="new-password">
+      </div>
+      <button type="submit" id="login-submit" class="btn primary">Đăng nhập</button>
+      <button type="button" id="login-toggle" class="btn link">Chưa có tài khoản? Tạo tài khoản</button>
     </form>
     <p id="login-msg" class="msg"></p>
+    <p class="muted small">Quên mật khẩu: nhờ quản trị xóa tài khoản trong Supabase rồi tạo lại.</p>
   </div>
 </section>
 

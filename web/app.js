@@ -29,8 +29,12 @@
     const unwrap = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
     return {
       async session() { const { data } = await sb.auth.getSession(); user = data.session?.user || null; return user; },
-      async sendOtp(email) { unwrap(await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })); },
-      async verifyOtp(email, token) { const d = unwrap(await sb.auth.verifyOtp({ email, token, type: "email" })); user = d.user; return user; },
+      async signIn(email, password) { const d = unwrap(await sb.auth.signInWithPassword({ email, password })); user = d.user; return user; },
+      async signUp(email, password) {
+        const d = unwrap(await sb.auth.signUp({ email, password }));
+        if (!d.session) throw new Error("Tài khoản đã tạo nhưng Supabase đang bật xác nhận email (Confirm email). Nhờ quản trị tắt mục này.");
+        user = d.user; return user;
+      },
       async signOut() { await sb.auth.signOut(); },
       async tasks() {
         const all = [];
@@ -89,8 +93,8 @@
     };
     return {
       async session() { return email ? { email } : null; },
-      async sendOtp() {},
-      async verifyOtp(e) { email = e.toLowerCase(); localStorage.setItem("tm_demo_email", email); return { email }; },
+      async signIn(e) { email = e.toLowerCase(); localStorage.setItem("tm_demo_email", email); return { email }; },
+      async signUp(e) { return this.signIn(e); },
       async signOut() { localStorage.removeItem("tm_demo_email"); email = null; },
       async tasks() { return structuredClone((await load()).tasks); },
       async runs() { return (await load()).runs; },
@@ -122,31 +126,40 @@
     const u = await api.session();
     if (u) return startApp(u.email);
     $("#login").classList.remove("hidden");
-    if (DEMO) $("#login-msg").textContent = "Chế độ DEMO: nhập email bất kỳ, mã OTP nhập 6 số bất kỳ.";
+    if (DEMO) $("#login-msg").textContent = "Chế độ DEMO: nhập email và mật khẩu bất kỳ.";
   }
-  $("#email-form").addEventListener("submit", async (e) => {
+  let signUpMode = false;
+  function setLoginMode(signUp) {
+    signUpMode = signUp;
+    $("#login-title").textContent = signUp ? "Tạo tài khoản" : "Đăng nhập";
+    $("#login-submit").textContent = signUp ? "Tạo tài khoản và vào" : "Đăng nhập";
+    $("#login-toggle").textContent = signUp ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Tạo tài khoản";
+    $("#password2-wrap").classList.toggle("hidden", !signUp);
+    $("#password2").required = signUp;
+    $("#password").autocomplete = signUp ? "new-password" : "current-password";
+    $("#login-msg").className = "msg"; $("#login-msg").textContent = "";
+  }
+  $("#login-toggle").addEventListener("click", () => setLoginMode(!signUpMode));
+  const authMessage = (m) => {
+    if (/invalid login credentials/i.test(m)) return "Sai email hoặc mật khẩu. Nếu chưa có tài khoản, bấm \"Tạo tài khoản\".";
+    if (/already registered|already exists/i.test(m)) return "Email này đã có tài khoản. Hãy đăng nhập.";
+    if (/at least \d+ characters|password should/i.test(m)) return "Mật khẩu cần ít nhất 6 ký tự.";
+    if (/email not confirmed/i.test(m)) return "Tài khoản chưa được xác nhận email. Nhờ quản trị tắt Confirm email hoặc xóa tài khoản để tạo lại.";
+    if (/rate limit|too many/i.test(m)) return "Thử quá nhiều lần, vui lòng đợi vài phút.";
+    return m;
+  };
+  $("#login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = $("#email").value.trim().toLowerCase();
+    const password = $("#password").value;
     const msg = $("#login-msg");
-    msg.className = "msg"; msg.textContent = "Đang gửi mã...";
+    if (signUpMode && password !== $("#password2").value) { msg.className = "msg err"; msg.textContent = "Hai mật khẩu không khớp."; return; }
+    msg.className = "msg"; msg.textContent = signUpMode ? "Đang tạo tài khoản..." : "Đang đăng nhập...";
     try {
-      await api.sendOtp(email);
-      $("#otp-email").textContent = email;
-      $("#email-form").classList.add("hidden");
-      $("#otp-form").classList.remove("hidden");
-      $("#otp").focus();
-      msg.textContent = "Kiểm tra hộp thư (cả mục Spam) để lấy mã.";
-    } catch (err) { msg.className = "msg err"; msg.textContent = err.message; }
-  });
-  $("#otp-back").addEventListener("click", () => { $("#otp-form").classList.add("hidden"); $("#email-form").classList.remove("hidden"); });
-  $("#otp-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const msg = $("#login-msg");
-    try {
-      const u = await api.verifyOtp($("#otp-email").textContent, $("#otp").value.trim());
+      const u = signUpMode ? await api.signUp(email, password) : await api.signIn(email, password);
       $("#login").classList.add("hidden");
       startApp(u.email);
-    } catch (err) { msg.className = "msg err"; msg.textContent = "Mã không đúng hoặc đã hết hạn: " + err.message; }
+    } catch (err) { msg.className = "msg err"; msg.textContent = authMessage(err.message); }
   });
   $("#logout").addEventListener("click", async () => { await api.signOut(); location.reload(); });
 

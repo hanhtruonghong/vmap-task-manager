@@ -55,6 +55,10 @@ h1, h2 { margin: 0; }
   background: var(--bg); color: var(--ink); }
 .msg { min-height: 1.2em; margin: 0; color: var(--muted); }
 .msg.err { color: var(--bad); }
+.login-title { margin: 4px 0 0; font-size: 18px; }
+.login-card .small { font-size: 12px; margin: 10px 0 0; }
+.login-card #password2-wrap { display: grid; gap: 10px; }
+.login-card #password2-wrap.hidden { display: none; }
 
 /* Top bar */
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px;
