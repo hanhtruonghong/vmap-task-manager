@@ -49,6 +49,76 @@
     </div>
   </header>
 
+  <section class="guide-wrap" aria-labelledby="guide-title">
+    <div class="stats-head">
+      <h2 id="guide-title">📖 Hướng dẫn sử dụng &amp; quy tắc</h2>
+      <button id="toggle-guide" class="btn link" aria-expanded="true" aria-controls="guide-body">Ẩn hướng dẫn</button>
+    </div>
+    <div id="guide-body" class="guide">
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. Bảng này là gì?</h3>
+          <ul>
+            <li>Task Manager tự động hóa <b>Bước 1 – Query</b> của quy trình cập nhật dữ liệu từ OSM Public sang VMAP.</li>
+            <li>Hệ thống <b>tự cập nhật 2 ngày/lần lúc 00:00</b> (GMT+7): lấy các changeset OSM Public trong lãnh thổ Việt Nam (lưới H3 res 8),
+              chỉ giữ thay đổi chạm <b>golden tag / golden relation</b> trên đối tượng đường.</li>
+            <li>Mỗi dòng là <b>một đối tượng</b> (node/way/relation) ở version mới nhất trong kỳ. Dữ liệu thường có đủ vào khoảng 01:00–02:00 sáng ngày cập nhật.</li>
+            <li>Cột <b>Link OSM public</b> mở changeset trên OSMCha; cột <b>Link VOSM</b> mở đối tượng trên osm.vmaps.vn (đối tượng mới tạo thì mở bản đồ tại vị trí).</li>
+          </ul>
+        </div>
+        <div class="guide-card">
+          <h3>2. Map Ops làm task</h3>
+          <ol>
+            <li>Lọc task cần làm (VD: <i>Khu vực</i>, <i>Nhóm</i>, <i>Claim = Chưa</i>).</li>
+            <li>Tick <b>Claim</b> → hệ thống tự điền <b>mapops_name</b> và <b>Ngày thực hiện</b>. Task đã thuộc về bạn, người khác không Claim được nữa.</li>
+            <li>Xem <i>Chi tiết thẻ thay đổi, Ban đầu, Sau chỉnh sửa, Đề xuất</i>, mở <b>Link OSM public</b> và <b>Link VOSM</b> để đối chiếu, rồi chỉnh trên VOSM.</li>
+            <li>Chọn <b>Action</b> (Modify / Delete / Create) → hệ thống tự điền <b>Ngày kết thúc</b>.</li>
+            <li>Điền <b>Note</b>, <b>Changeset</b> (changeset bạn tạo trên VOSM), <b>Source</b>.</li>
+          </ol>
+        </div>
+        <div class="guide-card">
+          <h3>3. QC kiểm tra</h3>
+          <ol>
+            <li>Lọc task đã có <b>Action</b> và chưa QC (<i>QC_check = Chưa</i>).</li>
+            <li>Tick <b>QC_check</b> → tự điền <b>QC_name</b> và <b>Ngày thực hiện QC</b>.</li>
+            <li>Kiểm tra trên VOSM, chọn <b>QC Status</b>: Accept / Reject / Recheck / Pending → tự điền <b>Ngày kết thúc QC</b>.</li>
+            <li>Điền <b>QC Note</b> và <b>Source</b> nếu cần.</li>
+          </ol>
+        </div>
+        <div class="guide-card">
+          <h3>4. Quy tắc thao tác</h3>
+          <ul>
+            <li><span class="swatch"></span> Ô <b>nền vàng</b> = ô bạn được sửa. Ô không vàng là bị khóa.</li>
+            <li>Chỉ <b>người đã Claim</b> mới chọn Action / sửa Note, Changeset, Source của Map Ops.</li>
+            <li>Bỏ Claim: chỉ người đã Claim, khi task <b>chưa được QC</b>. Bỏ Claim sẽ xóa Action và các ngày.</li>
+            <li>Chỉ tick <b>QC_check</b> được khi task đã có Action và chưa ai QC. Chỉ người đã QC_check mới chọn QC Status / sửa cột QC.</li>
+            <li>Không nên tự QC task do chính mình Claim.</li>
+            <li>Các luật trên được kiểm tra trên máy chủ, không vượt qua được bằng cách sửa trang.</li>
+          </ul>
+        </div>
+        <div class="guide-card">
+          <h3>5. Quy tắc dữ liệu khi cập nhật</h3>
+          <ul>
+            <li>Đối tượng đã có dòng <b>chưa Claim</b>: kỳ mới <b>ghi đè</b> dòng đó bằng changeset mới nhất.</li>
+            <li>Đối tượng đã <b>Claim</b>: kỳ mới <b>tạo dòng mới</b> cho changeset mới nhất; thông tin Map Ops/QC đã điền được giữ nguyên.</li>
+            <li>Cột <b>History</b> tóm tắt các version của đối tượng từ 01/11/2026.</li>
+          </ul>
+        </div>
+        <div class="guide-card">
+          <h3>6. Lọc, thống kê, xuất file</h3>
+          <ul>
+            <li>Mọi cột đều lọc được ở ô dưới tiêu đề. <b>Bộ lọc, sắp xếp, cột ẩn lưu riêng cho tài khoản của bạn</b>, người khác không bị ảnh hưởng.</li>
+            <li><b>Việc của tôi</b>: lọc nhanh task bạn đã Claim (QC lọc theo cột <i>QC_name</i>). <b>Xóa bộ lọc</b>: về mặc định.</li>
+            <li>Bấm một dòng trong <b>Thống kê</b> để lọc theo giá trị đó. Chọn “Theo bộ lọc của tôi” để thống kê trên các dòng đang lọc.</li>
+            <li><b>Xuất Excel</b>: tải các dòng đang hiển thị (theo bộ lọc) để ghi log sang Lark.</li>
+            <li>Bảng tự cập nhật khi người khác thao tác, không cần tải lại trang.</li>
+            <li>Quên mật khẩu: nhờ quản trị xóa tài khoản trong Supabase rồi tạo lại (task đã làm vẫn giữ tên).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="stats-wrap">
     <div class="stats-head">
       <h2>Thống kê</h2>

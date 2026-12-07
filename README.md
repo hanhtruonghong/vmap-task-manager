@@ -59,9 +59,9 @@ web/                        giao diện
 3. **Settings → Pages → Source: GitHub Actions**.
 4. **Actions → Deploy giao diện Task Manager → Run workflow** → nhận link trang web.
 5. **Actions → Bước 1 → Run workflow**, điền `start = 2026-11-01 00:00` để lấy dữ liệu từ đầu tháng 11.
-   Mỗi ngày dữ liệu mất khoảng 10 phút; khoảng dài được chia thành từng đoạn 2 ngày. Nếu job chạm giới hạn
+   Khoảng dài được chia thành từng đoạn 2 ngày, mỗi đoạn mất khoảng 30–60 phút trên GitHub. Nếu job chạm giới hạn
    6 giờ của GitHub, bấm **Run workflow** lần nữa với `start` để trống, job sẽ chạy tiếp từ đoạn cuối đã xong.
-   Các kỳ sau chạy tự động (mỗi kỳ 2 ngày ≈ 20 phút).
+   Các kỳ sau chạy tự động (mỗi kỳ 2 ngày ≈ 30–60 phút, dữ liệu thường có đủ vào khoảng 01:00–02:00).
 
 > Khóa anon được phép công khai (bị giới hạn bởi RLS). `SUPABASE_DB_URL` là bí mật, chỉ để trong GitHub Secrets.
 

@@ -329,6 +329,7 @@
       hidden: table.getColumns().filter((c) => !c.isVisible()).map((c) => c.getField()),
       statsScope,
       statsCollapsed: $("#stats-body").classList.contains("hidden"),
+      guideOpen: !$("#guide-body").classList.contains("hidden"),
     };
     try { await api.savePrefs(prefs); } catch (err) { console.warn("Không lưu được bộ lọc", err); }
   }, 800);
@@ -361,6 +362,15 @@
     if (save) savePrefs();
   }
   $("#toggle-stats").addEventListener("click", () => toggleStats());
+
+  // Hướng dẫn: mở sẵn lần đầu; sau đó nhớ trạng thái ẩn/hiện theo từng tài khoản.
+  function setGuide(open, save = true) {
+    $("#guide-body").classList.toggle("hidden", !open);
+    $("#toggle-guide").textContent = open ? "Ẩn hướng dẫn" : "Xem hướng dẫn";
+    $("#toggle-guide").setAttribute("aria-expanded", String(open));
+    if (save) savePrefs();
+  }
+  $("#toggle-guide").addEventListener("click", () => setGuide($("#guide-body").classList.contains("hidden")));
 
   function countBy(rows, fn) {
     const m = new Map();
@@ -456,6 +466,7 @@
     $("#app").classList.remove("hidden");
     $("#user-name").textContent = nameOf(me);
     [allRows, runs, prefs] = await Promise.all([api.tasks(), api.runs(), api.loadPrefs().catch(() => ({}))]);
+    setGuide(prefs.guideOpen !== false, false);
     table = new Tabulator("#table", {
       data: allRows,
       index: "id",
