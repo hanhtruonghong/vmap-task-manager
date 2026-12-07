@@ -1,0 +1,50 @@
+name: Deploy giao diện Task Manager
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/pages.yml", "config.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ghi web/config.js từ Repository variables
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          ANCHOR=$(grep -E '^\s*anchor_date:' config.yaml | sed -E 's/.*"([0-9-]+)".*/\1/')
+          EVERY=$(grep -E '^\s*every_days:' config.yaml | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+          cat > web/config.js <<EOF
+          window.TM_CONFIG = {
+            SUPABASE_URL: "${SUPABASE_URL}",
+            SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY}",
+            ANCHOR_DATE: "${ANCHOR}",
+            EVERY_DAYS: ${EVERY}
+          };
+          EOF
+          rm -f web/demo-data.json
+          cat web/config.js
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4

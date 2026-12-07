@@ -1,0 +1,60 @@
+# Cấu hình Task Manager – Bước 1 đồng bộ OSM Public -> VMAP
+# Sửa file này rồi commit lên GitHub là lần chạy kế tiếp sẽ dùng cấu hình mới.
+
+timezone: Asia/Ho_Chi_Minh
+
+schedule:
+  # Mốc lịch: chạy lúc 00:00 (GMT+7) của anchor_date và cứ every_days ngày một lần.
+  anchor_date: "2026-12-08"
+  every_days: 2
+
+# Cột History ghi các version chỉnh sửa từ mốc này đến changeset mới nhất.
+history_start: "2026-11-01T00:00:00+07:00"
+
+# Khung bao lãnh thổ Việt Nam [min_lon, min_lat, max_lon, max_lat] dùng để hỏi OSM API.
+bbox: [102.14, 8.18, 109.47, 23.39]
+
+h3_resolution: 8
+aoi_file: data/aoi_h3_res8.txt.gz          # trích từ data/vietnam_h3_res8.geojson
+provinces_file: data/vn_provinces.geojson  # ranh giới tỉnh/thành (admin_level=4)
+
+osm_api: https://api.openstreetmap.org/api/0.6
+user_agent: "VMAP-TaskManager/1.0 (OSM public sync)"
+request_interval_sec: 0.5   # ~2 request/giây theo chính sách sử dụng OSM API
+
+links:
+  osm_public: "https://osmcha.org/changesets/{changeset}"
+  vosm: "https://osm.vmaps.vn/{type}/{id}"               # ID trên VOSM trùng OSM public
+  vosm_new: "https://osm.vmaps.vn/#map=19/{lat}/{lon}"    # đối tượng mới tạo (chưa có trên VOSM)
+
+# Golden key theo mục 1.2 của quy trình (nhóm -> danh sách key).
+golden_keys:
+  "Phân loại đường": [highway]
+  "Vòng xuyến": [junction]
+  "Hướng di chuyển": [oneway]
+  "Quyền lưu thông": [access, motorcar, motorcycle]
+  "Rào chắn": [barrier]
+  "Cấu trúc tầng": [layer]
+  "Cầu, hầm": [bridge, tunnel]
+  "Tốc độ": [maxspeed, minspeed]
+  "Làn đường": [lanes, "turn:lanes", "turn:lanes:forward", "turn:lanes:backward"]
+  "Vượt, lề đường": [overtaking, "shoulder:right", "shoulder:width"]
+  "Tên": [name]
+  "Giảm tốc": [traffic_calming]
+  "Hạ tầng mặt đường": ["area:highway", road_marking, "parking:left:restriction", "parking:right:restriction", "parking:both:restriction"]
+  "Số hiệu đường": [ref]
+  "Bề mặt, độ êm": [surface, smoothness]
+  "Đường cụt": [noexit]
+
+# Phạm vi quy trình là dữ liệu đường sá: golden key chỉ được tính trên đối tượng có ít nhất một key dưới đây
+# (VD đổi `name` của tòa nhà/POI hay tuyến bus thì không vào quy trình).
+road_anchor_keys: [highway, junction, barrier, traffic_calming, "area:highway", road_marking, noexit]
+
+# Golden relation: relation khớp một trong các điều kiện dưới (giá trị là danh sách cho phép; [] = mọi giá trị).
+# require_road: true -> relation cũng phải có road_anchor_keys (tránh multipolygon tòa nhà, đất…).
+golden_relations:
+  - group: "Cấm rẽ"
+    match: {type: [restriction], restriction: [no_left_turn, no_right_turn, no_straight_on]}
+  - group: "Multipolygon"
+    match: {type: [multipolygon]}
+    require_road: true

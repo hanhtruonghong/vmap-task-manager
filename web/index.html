@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Manager OSM → VMAP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.1/dist/css/tabulator_simple.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Đăng nhập -->
+<section id="login" class="login hidden">
+  <div class="login-card">
+    <h1>Task Manager</h1>
+    <p class="muted">Đồng bộ OSM Public → VMAP · Bước 1</p>
+    <form id="email-form">
+      <label for="email">Email</label>
+      <input id="email" type="email" required placeholder="ten@congty.vn" autocomplete="email">
+      <button type="submit" class="btn primary">Gửi mã đăng nhập</button>
+    </form>
+    <form id="otp-form" class="hidden">
+      <label for="otp">Mã 6 số đã gửi tới <b id="otp-email"></b></label>
+      <input id="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="123456" autocomplete="one-time-code">
+      <button type="submit" class="btn primary">Đăng nhập</button>
+      <button type="button" id="otp-back" class="btn link">Đổi email</button>
+    </form>
+    <p id="login-msg" class="msg"></p>
+  </div>
+</section>
+
+<!-- Ứng dụng -->
+<section id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◆</span>
+      <div>
+        <div class="title">Task Manager · OSM Public → VMAP</div>
+        <div class="sub" id="sync-info">—</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="demo-badge" class="badge hidden">DEMO</span>
+      <span class="user" id="user-name"></span>
+      <button id="logout" class="btn">Đăng xuất</button>
+    </div>
+  </header>
+
+  <section class="stats-wrap">
+    <div class="stats-head">
+      <h2>Thống kê</h2>
+      <div class="seg" role="group" aria-label="Phạm vi thống kê">
+        <button data-scope="all" class="on">Tất cả</button>
+        <button data-scope="filtered">Theo bộ lọc của tôi</button>
+      </div>
+      <button id="toggle-stats" class="btn link">Thu gọn</button>
+    </div>
+    <div id="stats-body">
+      <div class="kpis" id="kpis"></div>
+      <div class="breakdowns" id="breakdowns"></div>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <div class="toolbar">
+      <div class="left">
+        <strong id="row-count">0</strong> <span class="muted">dòng</span>
+        <span class="muted" id="filter-note"></span>
+      </div>
+      <div class="right">
+        <button id="mine" class="btn">Việc của tôi</button>
+        <button id="clear-filters" class="btn">Xóa bộ lọc</button>
+        <button id="columns-btn" class="btn">Ẩn/hiện cột</button>
+        <button id="export" class="btn">Xuất Excel</button>
+      </div>
+    </div>
+    <div id="columns-menu" class="columns-menu hidden"></div>
+    <div id="table"></div>
+  </section>
+</section>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

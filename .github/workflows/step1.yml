@@ -1,0 +1,61 @@
+name: Bước 1 - Query changeset OSM Public
+
+on:
+  schedule:
+    # 17:00 UTC = 00:00 GMT+7 mỗi ngày. Script tự quyết định có chạy không theo lịch 2 ngày/lần
+    # (anchor_date trong config.yaml) và tự chạy bù nếu kỳ trước bị lỡ.
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Từ (GMT+7, VD 2026-11-01 00:00). Để trống = từ mốc đồng bộ cuối"
+        required: false
+      end:
+        description: "Đến (GMT+7). Để trống = mốc 00:00 gần nhất theo lịch"
+        required: false
+
+concurrency:
+  group: step1
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  step1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Cài thư viện
+        run: pip install -r requirements.txt
+
+      - name: Chạy Bước 1
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          START: ${{ github.event.inputs.start }}
+          END: ${{ github.event.inputs.end }}
+          TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}
+        run: |
+          ARGS=(--trigger "$TRIGGER")
+          [ -n "$START" ] && ARGS+=(--start "$START")
+          [ -n "$END" ] && ARGS+=(--end "$END")
+          python -m pipeline.step1 "${ARGS[@]}"
+
+      # Ghi lại lần chạy để repo luôn có hoạt động (GitHub tắt lịch của repo không hoạt động sau 60 ngày).
+      - name: Lưu data/last_run.json
+        if: success()
+        run: |
+          if [ -n "$(git status --porcelain data/last_run.json)" ]; then
+            git config user.name "task-manager-bot"
+            git config user.email "task-manager-bot@users.noreply.github.com"
+            git add data/last_run.json
+            git commit -m "Bước 1: cập nhật last_run.json"
+            git push
+          fi
