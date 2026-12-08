@@ -54,7 +54,7 @@ create table if not exists public.tasks (
   mapops_email    text,
   mapops_start    timestamptz,
   mapops_end      timestamptz,
-  action          text check (action in ('Modify','Delete','Create')),
+  action          text constraint tasks_action_check check (action in ('Modify','Delete','Create','Do Nothing')),
   mo_note         text,
   mo_changeset    text,
   mo_source       text,
