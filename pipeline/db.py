@@ -6,7 +6,11 @@ import re
 from datetime import datetime
 from urllib.parse import unquote
 
+import logging
+
 import psycopg
+
+log = logging.getLogger(__name__)
 
 _DSN_RE = re.compile(
     r"^postgres(?:ql)?://(?P<user>[^:@/]+)(?::(?P<password>.*))?@(?P<host>[^@/:]+)(?::(?P<port>\d+))?/(?P<dbname>[^?]+)",
@@ -74,6 +78,60 @@ class Store:
         - Đối tượng chỉ có dòng ĐÃ Claim -> tạo dòng mới (bỏ qua nếu dòng đã claim cùng version).
         - Đối tượng mới -> tạo dòng mới.
         """
+        if not rows:
+            return 0, 0, 0
+        try:
+            return self._upsert_batched(rows, run_id)
+        except Exception as e:  # an toàn: nếu cách gộp lỗi thì ghi từng dòng như cũ
+            log.warning("Ghi gộp lỗi (%s), chuyển sang ghi từng dòng", e)
+            return self._upsert_row_by_row(rows, run_id)
+
+    def _upsert_batched(self, rows: list[dict], run_id: int) -> tuple[int, int, int]:
+        """Cùng quy tắc nhưng mỗi dòng là 1 câu lệnh, gửi liên tục (pipeline) -> không chờ từng vòng mạng.
+        Máy GitHub (Mỹ) ↔ Supabase (Singapore) ~0,2 s/vòng: ghi từng dòng 9.000 dòng mất gần 2 giờ."""
+        types = dict(self.conn.execute(
+            "select attname, format_type(atttypid, atttypmod) from pg_attribute "
+            "where attrelid = 'public.tasks'::regclass and attnum > 0 and not attisdropped"
+        ).fetchall())
+        allc = TICKET_COLS + ["run_id"]
+        p = {c: f"%({c})s::{types[c]}" for c in allc}
+        sets = ", ".join(f"{c} = {p[c]}" for c in TICKET_COLS)
+        sql = f"""
+            with target as (
+                select id from public.tasks
+                where object_key = {p['object_key']} and claim = false
+                order by id desc limit 1 for update
+            ), upd as (
+                update public.tasks t set {sets}, run_id = {p['run_id']}, updated_at = now()
+                from target where t.id = target.id and t.claim = false
+                returning 1
+            ), ins as (
+                insert into public.tasks ({", ".join(allc)})
+                select {", ".join(p[c] for c in allc)}
+                where not exists (select 1 from upd)
+                  and not exists (select 1 from public.tasks
+                                  where object_key = {p['object_key']} and version = {p['version']}
+                                    and changeset = {p['changeset']})
+                returning 1
+            )
+            select (select count(*) from upd), (select count(*) from ins)"""
+        inserted = overwritten = skipped = 0
+        params = [dict(r, run_id=run_id) for r in rows]
+        with self.conn.transaction(), self.conn.cursor() as cur:
+            cur.executemany(sql, params, returning=True)
+            while True:
+                u, i = cur.fetchone()
+                if u:
+                    overwritten += 1
+                elif i:
+                    inserted += 1
+                else:
+                    skipped += 1
+                if not cur.nextset():
+                    break
+        return inserted, overwritten, skipped
+
+    def _upsert_row_by_row(self, rows: list[dict], run_id: int) -> tuple[int, int, int]:
         inserted = overwritten = skipped = 0
         sets = ", ".join(f"{c} = %({c})s" for c in TICKET_COLS)
         cols = ", ".join(TICKET_COLS + ["run_id"])
