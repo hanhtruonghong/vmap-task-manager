@@ -1,16 +1,16 @@
 {
- "window_start": "2026-12-07T17:00:00+00:00",
- "window_end": "2026-12-09T17:00:00+00:00",
- "finished_at": "2026-12-10T14:02:24.231209+07:00",
+ "window_start": "2026-12-09T17:00:00+00:00",
+ "window_end": "2026-12-11T17:00:00+00:00",
+ "finished_at": "2026-12-12T16:18:27.726580+07:00",
  "stats": {
-  "changesets": 888,
-  "elements": 48945,
-  "candidates": 4575,
-  "golden": 3431,
-  "in_aoi": 3431,
-  "api_calls": 3576,
-  "inserted": 3145,
-  "overwritten": 286,
+  "changesets": 1255,
+  "elements": 162987,
+  "candidates": 6185,
+  "golden": 4885,
+  "in_aoi": 4885,
+  "api_calls": 5281,
+  "inserted": 4711,
+  "overwritten": 174,
   "skipped": 0
  }
 }
